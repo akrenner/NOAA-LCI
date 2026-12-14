@@ -154,22 +154,23 @@ rm(aD)
 ## apply QAQC flags ##  ----   need to move up QAQC flags here and down in CTD_cleanup to have clean output files
 ######################
 
+if(0) {
 # x <- physOcT
 # physOcT <- x
 flags <- strsplit(physOcT$flags, "; ", fixed=TRUE)
 flagL <- lengths(flags)
-for(i in which(flagL > 0)) {
+fR <- which(flagL > 0)
+for(i in seq_along(fR)) {
   ## slow code, but working
-  for (j in seq_len(length(flags[[i]]))) {
-    if(!is.na(flags[[i]][j])){
-      physOcT[i,which(names(physOcT)==flags[[i]][j])] <- NA
-      is.na(physOcT[i,which(names(physOcT)==flags[[i]][j])]) <- TRUE
+  for (j in seq_len((flags[[fR[i]]]))) {
+    if(!is.na(flags[[fR[i]]][j])){
+      physOcT[fR[i],which(names(physOcT)==flags[[fR[i]]][j])] <- NA
+      is.na(physOcT[fR[i],which(names(physOcT)==flags[[fR[i]]][j])]) <- TRUE
     }
   }
 }
-rm(flags, flagL, i, j)
-
-
+rm(flags, flagL, i, j, fR)
+}
 
 
 

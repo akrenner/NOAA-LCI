@@ -81,14 +81,15 @@ oRange <- oRange [keepV,]
 rm(keepV, pV)
 
 oceanvarC <- seq_along(oVarsF)
+## make sure to NOT plot Subbay -- unsuitable. Plot T9 first.
 transectC <- c(which(levels(poAll$Transect) == "9"),    # plot T9 first
                seq_along(levels(poAll$Transect))) |>
+  dplyr::setdiff(which(levels(poAll$Transect) == "Subbay")) |>
   unique()
 # transectC <- which(levels(poAll$Transect) == "9")
 if(quickPlot) {
   transectC <- which(levels(poAll$Transect) %in% c("9", "AlongBay"))
   transectC <- which(levels(poAll$Transect) %in% c("9"))
-
 #  oceanvarV <- rev (oceanvarC)
 }
 
