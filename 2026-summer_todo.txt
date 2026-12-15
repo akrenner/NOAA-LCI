@@ -4,6 +4,8 @@ Summer 2026 tasks
 
 x add data quality flag -- simply flag bad ranges (oxygen)
 - merge FM and Access databases
+- fix metadata
+- edit methods
 - submit data for archiving
 - clean up stations: sidebays!
 - rename turbidity out of shared data: figure out whether upoly is beam attenuation or beam_transmission
@@ -11,6 +13,8 @@ x add data quality flag -- simply flag bad ranges (oxygen)
 - fix SoB plots: all within "State of the Bay". Within that: monthly, experimental, annual
 x fix weather imports with worldmet
 x fix freshwater script; add timing/steepness/volumne of snowmelt
+- check color scale on wall plots (salinity?)
+
 
 
 oce issue report:

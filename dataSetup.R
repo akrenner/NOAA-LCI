@@ -154,26 +154,15 @@ rm(aD)
 ## apply QAQC flags ##  ----   need to move up QAQC flags here and down in CTD_cleanup to have clean output files
 ######################
 
-if(0) {
-# x <- physOcT
-# physOcT <- x
-flags <- strsplit(physOcT$flags, "; ", fixed=TRUE)
-flagL <- lengths(flags)
-fR <- which(flagL > 0)
-for(i in seq_along(fR)) {
-  ## slow code, but working
-  for (j in seq_len((flags[[fR[i]]]))) {
-    if(!is.na(flags[[fR[i]]][j])){
-      physOcT[fR[i],which(names(physOcT)==flags[[fR[i]]][j])] <- NA
-      is.na(physOcT[fR[i],which(names(physOcT)==flags[[fR[i]]][j])]) <- TRUE
-    }
-  }
+v1 <- grep("Temperature", names(physOcT), value=FALSE)[1]
+nVar <- grep("Temperature", names(physOcT), value=FALSE)[2]-v1
+for(i in v1:(v1+nVar-1)){
+  physOcT[,i] <- ifelse(physOcT[,i+nVar] %in% c(1,3), NA, physOcT[,i]) ## keep negative values for now -- calibration issue?
 }
-rm(flags, flagL, i, j, fR)
-}
+rm(v1, nVar)
 
 
-
+## morph dataframe into the same form used previously for downstream processing
 physOc <- with(physOcT, data.frame(Match_Name=Station
                                    , isoTime=as.POSIXct(paste(Date, Time))
                                    , latitude_DD=Latitude_DD
