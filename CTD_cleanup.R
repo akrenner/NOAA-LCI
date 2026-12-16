@@ -732,7 +732,7 @@ isoT <- as.POSIXct(paste(phyB$Date, phyB$Time))
 ## bad oxygen ranges -- sensor gone bad?
 badO <- rbind(c("2017-01-01", "2017-12-31"),
               c("2020-09-01", "2020-10-30"),
-              c("2026-03-01", "2026-10-30")
+              c("2026-03-01", "2026-12-30")
 ) |> as.data.frame()
 names(badO) <- c("start", "end")
 badO$start <- as.POSIXct(badO$start); badO$end <- as.POSIXct(badO$end)
