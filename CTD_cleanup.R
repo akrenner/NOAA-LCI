@@ -702,14 +702,31 @@ phyB <- with (phy, data.frame (Station = Match_Name
 ))
 rm(phy)
 
-
+for (i in grep("Temperature", names(phyB), value=FALSE):ncol(phyB)) {
+  phyB[,i] <- round(phyB[,i], 2)
+}
 
 
 ############################################
 ## set QAQC flags for questionable values ##
 ############################################
 
-phyB$flags <- character(nrow(phyB))
+## new direction: each variable to have its own flag field
+## define flag levels:
+## 0 -- good data
+## 1 -- unspecified bad
+## 2 -- impossible range
+## 3 -- implausible context (e.g. greater density above lower density)
+
+
+## set-up and zero-out all flags
+phyFlags <- phyB[,grep("Temperature", names(phyB), value=FALSE):ncol(phyB)]
+phyFlags <- matrix(data=0, nrow=nrow(phyB), ncol=ncol(phyB),
+                   dimnames=list(NULL, names(phyB))) |>
+  as.data.frame()
+
+
+# phyB$flags <- character(nrow(phyB))
 isoT <- as.POSIXct(paste(phyB$Date, phyB$Time))
 
 ## bad oxygen ranges -- sensor gone bad?
@@ -721,8 +738,10 @@ names(badO) <- c("start", "end")
 badO$start <- as.POSIXct(badO$start); badO$end <- as.POSIXct(badO$end)
 
 for(i in seq_len(nrow(badO))){
-  phyB$flags[which((badO$start[i] <= isoT) & (isoT < badO$end[i]))] <-
-    paste(grep("Oxygen", names(phyB), value = TRUE), collapse = "; ")
+  # phyB$flags[which((badO$start[i] <= isoT) & (isoT < badO$end[i]))] <-
+  #   paste(grep("Oxygen", names(phyB), value = TRUE), collapse = "; ")
+  phyFlags[which((badO$start[i] <= isoT) & (isoT < badO$end[i])),
+    grep("Oxygen", names(phyFlags), value=FALSE)] <- 1
 }
 rm(isoT, i, badO)
 
@@ -779,34 +798,26 @@ for(i in seq_len(nrow(badMPt))) {
   bD <- sort(phyB$Depth_m[which(phyB$File.Name==badMPt$fn[i])])[badMPt$N[i]] # relevant point in cast
   phyIdx <- which((phyB$File.Name==badMPt$fn[i]) & (phyB$Depth_m==bD))
                         # don't overwrite existing flags
-  phyB$flags[phyIdx] <- paste(phyB$flags[phyIdx],
-                              paste(names(phyB)[which(names(phyB)==
-          "Temperature_ITS90_DegC"):(ncol(phyB)-1)], collapse="; "), sep="; ")
+  # phyB$flags[phyIdx] <- paste(phyB$flags[phyIdx],
+  #                             paste(names(phyB)[which(names(phyB)==
+  #         "Temperature_ITS90_DegC"):(ncol(phyB)-1)], collapse="; "), sep="; ")
+  phyFlags [phyIdx,grep("Temperature", names(phyFlags), value=FALSE):ncol(phyFlags)] <- 1
 }
 
 
 ## fluorescence and turbidity-- have to be always positive!  -- about 150 readings
-## does this mean that callibration is off? Anything that can be done about this?
+## does this mean that calibration is off? Anything that can be done about this?
 ## should these be treated differently? adjust calibration??
 
-## is this doing anything??
+## flag negative values that should not be possible
 for (i in which(names(phyB)=="Salinity_PSU"):(ncol(phyB)-1)) {
-  phyB$flags <- ifelse(is.na(phyB[,i]), phyB$flags,  # NAs
-                   ifelse(phyB[,i] > 0,  phyB$flags,   # positive value
-                      #ifelse(grep(names(phyB)[i], phyB$flags) > 0, # already flagged -- not working!
-                      #           phyB$flags,
-                      paste(names(phyB)[i], phyB$flags, sep="; ") ## add flag
-                   ))
-  # )
+  phyFlags[,i] <- ifelse(is.na(phyB[,i]), phyFlags[,i], # NAs
+                  ifelse(phyB[,i] >= 0, phyFlags [,i], # positive value
+                      2))
 }
-
-phyB$flags <- gsub("NA", "", phyB$flags)
-phyB$flags <- gsub("^; ", "", phyB$flags)  # remove leading semicolon
-phyB$flags <- gsub("; $", "", phyB$flags)  # remove leading semicolon
-phyB$flags <- trimws(phyB$flags)
-phyB$flags <- ifelse(is.na(phyB$flags), "", phyB$flags)
-# summary(as.factor(phyB$flags))
-rm(i, bD, phyIdx)
+names(phyFlags) <- paste0(names(phyFlags), ".flag")
+phyB <- cbind (phyB, phyFlags [,grep("Temperature", names(phyFlags)):ncol(phyFlags)])
+rm(i, bD, phyIdx, phyFlags)
 
 ## End of QAQC flags                  ##
 ########################################
@@ -843,18 +854,22 @@ ctdX <- sapply (seq_along(levels (yr)), function(i) {
 ### export with flags applied -- unfinished feature
 if(0){
 phyB2 <- phyB
-flags <- strsplit(phyB$flags, "; ", fixed=TRUE)
-flagL <- lengths(flags)
-for(i in which(flagL > 0)) {
-  ## slow code, but working
-  for (j in seq_len(length(flags[[i]]))) {
-    if(!is.na(flags[[i]][j])){
-      phyB2[i,which(names(phyB2)==flags[[i]][j])] <- NA
-      is.na(phyB2[i,which(names(phyB2)==flags[[i]][j])]) <- TRUE
-    }
-  }
+ovars <- grep("Temperature", names(phyB2), value=FALSE)[1]:
+  (grep("-flag", names(phyB2), value=FALSE)[1]-1)
+for (i in ovars){
+  phyB2 [,i] <- ifelse(phyB2 [,i+diff(range(ovars))] > 0, NA, phyB2[,i])
 }
-rm(flags, flagL, i, j)
+# flags <- strsplit(phyB$flags, "; ", fixed=TRUE)
+# flagL <- lengths(flags)
+# for(i in which(flagL > 0)) {
+#   ## slow code, but working
+#   for (j in seq_len(length(flags[[i]]))) {
+#     if(!is.na(flags[[i]][j])){
+#       phyB2[i,which(names(phyB2)==flags[[i]][j])] <- NA
+#       is.na(phyB2[i,which(names(phyB2)==flags[[i]][j])]) <- TRUE
+#     }
+#   }}
+# rm(flags, flagL, i, j)
 dir.create(paste0(outD, "-flagsApplied"))
 ctdX <- sapply (seq_along(levels (yr)), function(i) {
   ctdB <- subset (phyB2, yr == levels (yr)[i])
