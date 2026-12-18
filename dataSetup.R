@@ -178,7 +178,7 @@ physOc <- with(physOcT, data.frame(Match_Name=Station
                                    , Oxygen_sat.perc.=Oxygen.Saturation_perc
                                    # , Nitrogen.saturation..mg.l.  ## make it umol.kg
                                    , PAR.Irradiance
-                                   , Chlorophyll_mg_m3 = Fluorescence_mg.m3
+                                   , Chlorophyll_mg_m3 = Chlorophyll_mg.m3
                                    , turbidity = Beam.attenuation # merged attenuation and 'turbidity'
                                    #  , Beam_transmission  ## causing all sorts of issues XXX revisit
 )) |>

@@ -695,7 +695,7 @@ phyB <- with (phy, data.frame (Station = Match_Name
                                 # need SBE O2 concentration umol.kg in here
                                 # , Nitrogen.saturation..mg.l.
                                 , PAR.Irradiance
-                                , Fluorescence_mg.m3=Fluorescence_mg_m3
+                                , Chlorophyll_mg.m3=Fluorescence_mg_m3
                                 # , Turbidity = turbidity
                                 , Beam.attenuation = beamAttenuation ## equals turbidity
                                 , Beam.transmission = beamTransmission
@@ -859,17 +859,7 @@ ovars <- grep("Temperature", names(phyB2), value=FALSE)[1]:
 for (i in ovars){
   phyB2 [,i] <- ifelse(phyB2 [,i+diff(range(ovars))] > 0, NA, phyB2[,i])
 }
-# flags <- strsplit(phyB$flags, "; ", fixed=TRUE)
-# flagL <- lengths(flags)
-# for(i in which(flagL > 0)) {
-#   ## slow code, but working
-#   for (j in seq_len(length(flags[[i]]))) {
-#     if(!is.na(flags[[i]][j])){
-#       phyB2[i,which(names(phyB2)==flags[[i]][j])] <- NA
-#       is.na(phyB2[i,which(names(phyB2)==flags[[i]][j])]) <- TRUE
-#     }
-#   }}
-# rm(flags, flagL, i, j)
+
 dir.create(paste0(outD, "-flagsApplied"))
 ctdX <- sapply (seq_along(levels (yr)), function(i) {
   ctdB <- subset (phyB2, yr == levels (yr)[i])
